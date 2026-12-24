@@ -16,8 +16,7 @@ applying statistical inference to determine whether observed behaviour meets a
 specified quality threshold, and producing verdicts grounded in confidence
 bounds rather than ad hoc retry logic or hard-coded tolerances.
 
-This project demonstrates that workflow end to end, using two example services
-that represent distinct flavours of non-determinism.
+This project demonstrates that workflow end to end, using a shopping basket, a payment gateway and a museum visitor desk.
 
 ## The example services
 
@@ -55,10 +54,20 @@ observable failures in large sample runs. Unlike the shopping basket, the
 threshold is known upfront from the contract — this is feotest's **normative
 approach**.
 
+### Museum visitor desk (judged criteria)
+
+Run `cargo run --example museum` for the guardrail, assistant and retrieval examples. After `cargo fetch`, use `cargo run --offline --example museum`. The example starts mavai-mock-lm 0.1.0 on loopback and supplies the endpoint to the judge process. It also runs under `cargo test`.
+
+The guard checks staff-role requests and visitor questions separately. The guarded desk uses the stock refusal and responsiveness prompts, and the stock equivalence prompt compares each visitor answer with its own reference. The retrieval contract checks the exact set of passage IDs. A developer-written judge then checks the composed answer against the passages actually returned.
+
+Each judge also runs as a service against separate pass-labelled and fail-labelled exchanges. One groundedness pair holds the answer fixed while changing the evidence. These deterministic cases test prompt selection, request construction and verdict handling. Measuring how well a real model judges new inputs requires an independent labelled corpus.
+
+The run prints its output directory under `target/museum/`. Its `baselines/` directory contains eight judge-fingerprinted calibration measurements, and `verdicts/` contains fourteen XML records. To render the records, use `mavai verdict <run-directory>/verdicts -o museum-report.html`.
+
 ## Prerequisites
 
 - **Rust 1.85** or later (edition 2024)
-- A local checkout of `feotest` in the sibling directory `../feotest`
+- Cargo fetches feotest and the museum mock server from crates.io on the first build.
 
 ## Running
 

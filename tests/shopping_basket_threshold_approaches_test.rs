@@ -25,12 +25,12 @@ use feotest_examples::service_contracts::ShoppingBasketServiceContract;
 use feotest_examples::service_contracts::sample_sizes::shopping;
 use feotest_examples::service_contracts::shopping_basket::standard_instructions;
 
-fn measure(dir: &std::path::Path) {
+fn measure(dir: &std::path::Path, samples: u32) {
     let inputs = standard_instructions();
     MeasureExperiment::builder()
         .service_contract_id("shopping-basket")
         .service_contract(ShoppingBasketServiceContract::new)
-        .samples(shopping::MEASURE)
+        .samples(samples)
         .inputs(&inputs)
         .baseline_dir(dir)
         .build()
@@ -40,7 +40,7 @@ fn measure(dir: &std::path::Path) {
 #[test]
 fn sample_size_first() {
     let dir = tempfile::tempdir().expect("temp dir");
-    measure(dir.path());
+    measure(dir.path(), shopping::MEASURE);
     let inputs = standard_instructions();
 
     let result = ProbabilisticTest::for_contract(ShoppingBasketServiceContract::new())
@@ -58,7 +58,8 @@ fn sample_size_first() {
 #[test]
 fn confidence_first() {
     let dir = tempfile::tempdir().expect("temp dir");
-    measure(dir.path());
+    // The power calculation requires a baseline at least as large as the derived test.
+    measure(dir.path(), shopping::POWER_BASELINE);
     let inputs = standard_instructions();
 
     // Derive the sample count needed to detect a 10-point drop at 80% power.
@@ -72,5 +73,5 @@ fn confidence_first() {
         .spec_resolver(SpecResolver::with_dir(dir.path()))
         .threshold_origin(ThresholdOrigin::Empirical)
         .run();
-    let _ = result.passed();
+    assert!(result.verdict_record().verdict().is_some());
 }

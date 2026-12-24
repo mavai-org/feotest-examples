@@ -1,9 +1,6 @@
 //! Misconfiguration is rejected, not silently tolerated.
 //!
-//! These are pedagogical anti-examples: each shows a configuration the
-//! framework refuses, and the `#[should_panic]` message is the diagnostic a
-//! developer would see. A violated precondition is a defect in the calling
-//! code, so the framework panics rather than producing a misleading verdict.
+//! A malformed threshold panics at construction. An infeasible run records a refusal.
 
 use feotest::criteria::Criterion;
 use feotest::model::ThresholdOrigin;
@@ -24,10 +21,9 @@ fn pass_rate_above_one_is_rejected() {
 /// the SLA at 95% confidence is rejected before the run starts. (Contrast the
 /// smoke-intent tests, which tolerate undersizing with a warning.)
 #[test]
-#[should_panic(expected = "feasib")]
 fn verification_rejects_an_infeasible_sample_size() {
     let charges = standard_charges();
-    let _ = ProbabilisticTest::for_contract(PaymentGatewayServiceContract::new())
+    let result = ProbabilisticTest::for_contract(PaymentGatewayServiceContract::new())
         .inputs(&charges)
         .approach(ThresholdApproach::ThresholdFirst {
             samples: 3,
@@ -35,4 +31,13 @@ fn verification_rejects_an_infeasible_sample_size() {
         })
         .threshold_origin(ThresholdOrigin::Sla)
         .run();
+    let record = result.verdict_record();
+    assert!(record.is_refused());
+    assert!(
+        record
+            .configuration_errors()
+            .iter()
+            .any(|error| error.code() == "COMPLIANCE_INFEASIBLE")
+    );
+    assert_eq!(record.execution().samples_executed(), 0);
 }

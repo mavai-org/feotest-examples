@@ -14,7 +14,7 @@ use std::time::Duration;
 use feotest::controls::Cost;
 use feotest::criteria::{Criteria, Criterion};
 use feotest::latency::{LatencyCriterion, Percentile};
-use feotest::model::{ContractViolation, Defect};
+use feotest::model::{ContractViolation, InvokeError};
 use feotest::service_contract::{CovariateDeclaration, ServiceContract};
 use feotest::spec::namer::CovariateProfile;
 
@@ -89,7 +89,7 @@ impl ServiceContract for PaymentGatewayServiceContract {
     /// Charges the card and returns the gateway's result. A declined or errored
     /// transaction is a legitimate observation carried in the result, not a
     /// defect, so `invoke` returns `Ok` for every response the gateway gives.
-    fn invoke(&self, charge: &Charge, _cost: &mut Cost) -> Result<PaymentResult, Defect> {
+    fn invoke(&self, charge: &Charge, _cost: &mut Cost) -> Result<PaymentResult, InvokeError> {
         Ok(self.gateway.charge(&charge.card_token, charge.amount_cents))
     }
 
