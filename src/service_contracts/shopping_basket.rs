@@ -8,9 +8,9 @@
 
 use std::fmt;
 
-use feotest::controls::Cost;
+use feotest::controls::{Cost, Usage};
 use feotest::criteria::{Criteria, Criterion};
-use feotest::model::{ContractViolation, Defect};
+use feotest::model::{ContractViolation, InvokeError};
 use feotest::service_contract::{CovariateCategory, CovariateDeclaration, ServiceContract};
 use feotest::spec::namer::CovariateProfile;
 
@@ -106,14 +106,14 @@ impl ServiceContract for ShoppingBasketServiceContract {
     /// Calls the LLM and returns its raw response. The response is judged by
     /// the criteria; a malformed response is not a defect, so `invoke` only
     /// records the token cost and returns the response.
-    fn invoke(&self, instruction: &String, cost: &mut Cost) -> Result<ChatResponse, Defect> {
+    fn invoke(&self, instruction: &String, cost: &mut Cost) -> Result<ChatResponse, InvokeError> {
         let response = self.llm.chat(
             &self.system_prompt,
             instruction,
             &self.model,
             self.temperature,
         );
-        cost.record_tokens(response.total_tokens());
+        cost.record(Usage::unsplit(response.total_tokens()));
         Ok(response)
     }
 

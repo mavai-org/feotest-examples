@@ -10,12 +10,16 @@ keywords = ["testing", "probabilistic", "feotest", "examples"]
 categories = ["development-tools::testing"]
 
 [dependencies]
-feotest = "0.1"
+feotest = "0.6.0"
 rand = "0.8"
 reqwest = { version = "0.12", features = ["blocking", "json"] }
 serde = { version = "1", features = ["derive"] }
 serde_json = "1"
 tempfile = "3"
+
+[dev-dependencies]
+feotest = { version = "0.6.0", features = ["language-model-judge"] }
+mavai-mock-lm = "=0.1.0"
 
 [lints.rust]
 unsafe_code = "forbid"
@@ -25,3 +29,9 @@ all = { level = "warn", priority = -1 }
 pedantic = { level = "warn", priority = -1 }
 nursery = { level = "warn", priority = -1 }
 cargo = { level = "warn", priority = -1 }
+
+[[example]]
+name = "museum"
+path = "examples/museum/main.rs"
+test = true
+harness = false

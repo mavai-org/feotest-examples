@@ -49,7 +49,10 @@ fn seeded_run() -> Verdict {
     .threshold_origin(ThresholdOrigin::Empirical)
     .run();
 
-    result.verdict_record().verdict()
+    result
+        .verdict_record()
+        .verdict()
+        .expect("the seeded service completed")
 }
 
 #[test]

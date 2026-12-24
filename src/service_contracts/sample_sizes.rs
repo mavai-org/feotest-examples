@@ -12,6 +12,9 @@ pub mod shopping {
     /// Example: 30. A real baseline uses 200+ for a tight interval.
     pub const MEASURE: u32 = 30;
 
+    /// Baseline for detecting a ten-point drop at 80% power with 95% confidence.
+    pub const POWER_BASELINE: u32 = 300;
+
     /// Samples for a baseline-verifying probabilistic test.
     /// Example: 3. A real verification uses 20+.
     pub const TEST: u32 = 3;
