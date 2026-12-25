@@ -3,9 +3,7 @@
 //! Probabilistic verdicts are only auditable if they are reproducible: the same
 //! inputs and the same (seeded) service must yield the same verdict. This test
 //! drives the full measure → verify pipeline twice with a fixed-seed mock LLM
-//! and asserts the two verdicts conform. (With the default unseeded mock, the
-//! verdict varies run to run — that is the stochastic case the other tests
-//! exercise.)
+//! and asserts the two verdicts conform.
 
 use feotest::experiment::MeasureExperiment;
 use feotest::model::ThresholdOrigin;
@@ -14,22 +12,23 @@ use feotest::ptest::builder::ThresholdApproach;
 use feotest::spec::SpecResolver;
 use feotest::verdict::Verdict;
 
-use feotest_examples::llm::MockChatLlm;
+use feotest_examples::llm::ChatLlmProvider;
 use feotest_examples::service_contracts::ShoppingBasketServiceContract;
 use feotest_examples::service_contracts::sample_sizes::shopping;
 use feotest_examples::service_contracts::shopping_basket::standard_instructions;
 
-const SEED: u64 = 42;
-
-/// Runs measure → verify with a seed-`SEED` mock and returns the verdict.
+/// Runs measure → verify with a fresh seeded mock and returns the verdict.
 fn seeded_run() -> Verdict {
     let dir = tempfile::tempdir().expect("temp dir");
     let inputs = standard_instructions();
+    let server = ChatLlmProvider::start_mock();
+    let endpoint = format!("{}/v1/chat/completions", server.url());
 
     MeasureExperiment::builder()
         .service_contract_id("shopping-basket")
-        .service_contract(|| {
-            ShoppingBasketServiceContract::with_llm(Box::new(MockChatLlm::with_seed(SEED)))
+        .service_contract({
+            let endpoint = endpoint.clone();
+            move || ShoppingBasketServiceContract::with_llm(ChatLlmProvider::mock_at(&endpoint))
         })
         .samples(shopping::MEASURE)
         .inputs(&inputs)
@@ -38,7 +37,7 @@ fn seeded_run() -> Verdict {
         .run();
 
     let result = ProbabilisticTest::for_contract(ShoppingBasketServiceContract::with_llm(
-        Box::new(MockChatLlm::with_seed(SEED)),
+        ChatLlmProvider::mock_at(&endpoint),
     ))
     .inputs(&inputs)
     .approach(ThresholdApproach::SampleSizeFirst {

@@ -9,15 +9,12 @@
 //! - **Real**: routes requests to `OpenAI` or Anthropic based on model name.
 //!   Requires API keys via environment variables.
 //!
-//! The mode is selected via `FEOTEST_LLM_MODE` (or the system property
-//! equivalent). When unset, mock mode is used.
+//! The mode is selected via `FEOTEST_LLM_MODE`. When unset, mock mode is used.
 
-mod mock;
 mod provider;
 mod real;
 mod response;
 
-pub use mock::MockChatLlm;
 pub use provider::{ChatLlmProvider, LlmMode};
 pub use response::ChatResponse;
 
@@ -45,6 +42,11 @@ pub trait ChatLlm: Send + Sync {
         model: &str,
         temperature: f64,
     ) -> ChatResponse;
+
+    /// The model identifier sent over the wire and recorded in the baseline.
+    fn model_name(&self, requested: &str) -> String {
+        requested.to_owned()
+    }
 
     /// Returns the cumulative number of tokens consumed.
     fn total_tokens_used(&self) -> u64;

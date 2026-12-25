@@ -147,7 +147,7 @@ cargo run --bin sentinel -- check --baselines <dir>
 
 ## LLM mode
 
-The shopping example runs against a built-in mock by default — no API keys:
+The shopping example runs against mavai-mock-lm 0.1.0 on loopback by default — no API keys:
 
 ```bash
 cargo test                                  # mock (default)

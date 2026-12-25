@@ -18,7 +18,7 @@
 //! ## LLM mode
 //!
 //! The shopping basket example can run against real LLM providers or a
-//! built-in mock. The mode is selected via environment variable:
+//! loopback mock server. The mode is selected via environment variable:
 //!
 //! ```text
 //! # Mock mode (default) — no API keys needed

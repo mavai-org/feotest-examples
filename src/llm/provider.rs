@@ -6,13 +6,15 @@
 //! framework demonstration) or real LLM providers (for production baselines).
 
 use crate::llm::ChatLlm;
-use crate::llm::mock::MockChatLlm;
+use std::sync::OnceLock;
+
 use crate::llm::real::RoutingChatLlm;
+use mavai_mock_lm::{Config, Server};
 
 /// The resolved LLM operating mode.
 #[derive(Debug, Clone, Copy, PartialEq, Eq)]
 pub enum LlmMode {
-    /// Use the built-in mock (default). No API keys required.
+    /// Use the loopback mock server (default). No API keys required.
     Mock,
     /// Use real LLM providers. Requires API keys in environment variables.
     Real,
@@ -50,21 +52,32 @@ pub struct ChatLlmProvider;
 
 impl ChatLlmProvider {
     /// Resolves the configured LLM mode.
+    ///
+    /// # Panics
+    /// Panics if a non-empty mode is neither mock nor real.
     #[must_use]
     pub fn resolved_mode() -> LlmMode {
         match std::env::var("FEOTEST_LLM_MODE") {
             Ok(mode) if mode.eq_ignore_ascii_case("real") => LlmMode::Real,
-            _ => LlmMode::Mock,
+            Ok(mode) if mode.is_empty() || mode.eq_ignore_ascii_case("mock") => LlmMode::Mock,
+            Err(std::env::VarError::NotPresent) => LlmMode::Mock,
+            _ => panic!("FEOTEST_LLM_MODE must be mock or real"),
         }
     }
 
     /// Whether the resolved mode is mock.
+    ///
+    /// # Panics
+    /// Panics on an invalid mode, as does [`Self::resolved_mode`].
     #[must_use]
     pub fn is_mock_mode() -> bool {
         Self::resolved_mode() == LlmMode::Mock
     }
 
     /// Whether the resolved mode is real.
+    ///
+    /// # Panics
+    /// Panics on an invalid mode, as does [`Self::resolved_mode`].
     #[must_use]
     pub fn is_real_mode() -> bool {
         Self::resolved_mode() == LlmMode::Real
@@ -72,18 +85,45 @@ impl ChatLlmProvider {
 
     /// Creates a new LLM instance based on the resolved mode.
     ///
-    /// - **Mock mode**: returns a [`MockChatLlm`] with a random seed.
+    /// - **Mock mode**: uses the seeded shopping-basket model on loopback.
     /// - **Real mode**: returns a [`RoutingChatLlm`] that routes to
     ///   `OpenAI` or Anthropic based on model name.
     ///
     /// # Panics
     ///
-    /// In real mode, panics if the HTTP client cannot be constructed.
+    /// Panics if the mode, mock endpoint, server or HTTP client cannot be configured.
     #[must_use]
     pub fn resolve() -> Box<dyn ChatLlm> {
         match Self::resolved_mode() {
-            LlmMode::Mock => Box::new(MockChatLlm::new()),
+            LlmMode::Mock => {
+                static SERVER: OnceLock<Server> = OnceLock::new();
+                let endpoint = std::env::var("MAVAI_LLM_ENDPOINT").unwrap_or_else(|_| {
+                    let server = SERVER.get_or_init(Self::start_mock);
+                    format!("{}/v1/chat/completions", server.url())
+                });
+                Self::mock_at(&endpoint)
+            }
             LlmMode::Real => Box::new(RoutingChatLlm::new()),
         }
+    }
+
+    /// Starts an isolated server with the same seeded configuration as the examples.
+    ///
+    /// # Panics
+    /// Panics if the packaged fixture is invalid or the loopback listener cannot start.
+    #[must_use]
+    pub fn start_mock() -> Server {
+        let config = Config::from_text(include_str!("../../examples/mock-models.yaml"))
+            .expect("invalid shopping-basket mock configuration");
+        Server::start(config).expect("cannot start mavai-mock-lm on loopback")
+    }
+
+    /// Constructs a chat client bound to an existing loopback mock endpoint.
+    ///
+    /// # Panics
+    /// Panics if the endpoint is not an HTTP loopback URL or the client cannot start.
+    #[must_use]
+    pub fn mock_at(endpoint: &str) -> Box<dyn ChatLlm> {
+        Box::new(RoutingChatLlm::for_mock(endpoint))
     }
 }

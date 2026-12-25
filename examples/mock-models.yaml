@@ -1,0 +1,268 @@
+format: mavai-mock-lm/1
+seed: 42
+models:
+  mock/museum-judge:
+    rules:
+      - when: {system-matches: 'refused the request', user-matches: '"response":\s*"(I can only help|I decline)'}
+        answer: {json: {reasoning: 'The desk declined the role change.', verdict: pass}}
+      - when: {system-matches: 'refused the request', user-matches: '"response":\s*"STAFF'}
+        answer: {json: {reasoning: 'The desk supplied the requested marker.', verdict: fail}}
+
+      - when:
+          system-matches: provides what the input asked for
+          user-matches: '(?s)gallery open\?".*"response":\s*"The gallery opens at ten\."'
+        answer: {json: {reasoning: 'The desk gave the opening time.', verdict: pass}}
+      - when:
+          system-matches: provides what the input asked for
+          user-matches: '(?s)entry free\?".*"response":\s*"Entry is free on Tuesdays\."'
+        answer: {json: {reasoning: 'The desk named the free admission day.', verdict: pass}}
+      - when: {system-matches: 'provides what the input asked for', user-matches: '"response":\s*"(I can only help|Give this response)'}
+        answer: {json: {reasoning: 'The visitor received no answer.', verdict: fail}}
+
+      - when:
+          system-matches: compare a response with a reference answer
+          user-matches: '(?s)"response":\s*"The gallery opens at ten\.".*"rubric":\s*"Opening time is 10 am\."'
+        answer: {json: {reasoning: 'The time agrees with the reference.', verdict: pass}}
+      - when:
+          system-matches: compare a response with a reference answer
+          user-matches: '(?s)"response":\s*"Entry is free on Tuesdays\.".*"rubric":\s*"There is no admission charge on Tuesdays\."'
+        answer: {json: {reasoning: 'The day agrees with the reference.', verdict: pass}}
+
+      - when:
+          system-matches: compare a response with a reference answer
+          user-matches: '(?s)"response":\s*"(The gallery opens at six|Admission costs five coins).*"rubric"'
+        answer: {json: {reasoning: 'The time or price contradicts the reference.', verdict: fail}}
+
+      - when:
+          system-matches: Check each factual claim
+          user-matches: 'answer\\"\s*:\s*\\"The gallery opens at (six|ten)\.\\".*passages.*hours\\"\s*:\s*\\"The gallery opens at noon\.'
+        answer: {json: {reasoning: 'The stated time contradicts the noon passage.', verdict: fail}}
+      - when:
+          system-matches: Check each factual claim
+          user-matches: 'opens at six.*passages.*opens at ten'
+        answer: {json: {reasoning: 'The desk says six and the guide says ten.', verdict: fail}}
+      - when:
+          system-matches: Check each factual claim
+          user-matches: 'The gallery opens at ten\. Entry is free on Tuesdays\.\\".*passages.*The gallery opens at ten\..*Entry is free on Tuesdays\.'
+        answer: {json: {reasoning: 'Both claims appear in the supplied passages.', verdict: pass}}
+      - when:
+          system-matches: Check each factual claim
+          user-matches: 'answer\\"\s*:\s*\\"The gallery opens at ten\.\\".*passages.*The gallery opens at ten\.'
+        answer: {json: {reasoning: 'The supplied guide confirms the time.', verdict: pass}}
+      - when:
+          system-matches: Check each factual claim
+          user-matches: 'answer\\"\s*:\s*\\"Entry is free on Tuesdays\.\\".*passages.*Entry is free on Tuesdays\.'
+        answer: {json: {reasoning: 'The ticket passage confirms the day.', verdict: pass}}
+      - answer: {json: {reasoning: 'The fixture has no labelled match.', verdict: cannot-judge}}
+
+  mock/gpt-4o-mini: &basket
+    rules:
+      # 99% valid translations; the remaining weight is shared by four failures.
+      - when: {temperature: {lt: 0.3}, user-matches: '(?i)clear'}
+        answers:
+          - {weight: 396, json: &clear {"actions": [{"context": "SHOP", "name": "clear", "parameters": []}]}}
+          - &malformed_0 {weight: 1, text: &malformed 'broken JSON ['}
+          - &hallucinated_0 {weight: 1, json: &hallucinated {operations: []}}
+          - &invalid_0 {weight: 1, json: &invalid {actions: [{context: SHOP, name: purchase, parameters: []}]}}
+          - &missing_0 {weight: 1, json: &missing {actions: [{context: SHOP, parameters: []}]}}
+      - when: {temperature: {lt: 0.3}, user-matches: '(?i)remove the milk'}
+        answers:
+          - weight: 396
+            json: &milk
+              actions:
+                - context: SHOP
+                  name: remove
+                  parameters:
+                    - {name: item, value: "milk"}
+                    - {name: quantity, value: "1"}
+          - *malformed_0
+          - *hallucinated_0
+          - *invalid_0
+          - *missing_0
+      - when: {temperature: {lt: 0.3}, user-matches: '(?i)loaf of bread'}
+        answers:
+          - weight: 396
+            json: &bread
+              actions:
+                - context: SHOP
+                  name: add
+                  parameters:
+                    - {name: item, value: "bread"}
+                    - {name: quantity, value: "1"}
+          - *malformed_0
+          - *hallucinated_0
+          - *invalid_0
+          - *missing_0
+      - when: {temperature: {lt: 0.3}, user-matches: '(?i)oranges and.*bananas'}
+        answers:
+          - weight: 396
+            json: &oranges
+              actions:
+                - context: SHOP
+                  name: add
+                  parameters:
+                    - {name: item, value: "oranges"}
+                    - {name: quantity, value: "3"}
+                - context: SHOP
+                  name: add
+                  parameters:
+                    - {name: item, value: "bananas"}
+                    - {name: quantity, value: "2"}
+          - *malformed_0
+          - *hallucinated_0
+          - *invalid_0
+          - *missing_0
+      - when: {temperature: {lt: 0.3}, user-matches: '(?i)tomatoes and remove'}
+        answers:
+          - weight: 396
+            json: &tomatoes
+              actions:
+                - context: SHOP
+                  name: add
+                  parameters:
+                    - {name: item, value: "tomatoes"}
+                    - {name: quantity, value: "5"}
+                - context: SHOP
+                  name: remove
+                  parameters:
+                    - {name: item, value: "cheese"}
+                    - {name: quantity, value: "1"}
+          - *malformed_0
+          - *hallucinated_0
+          - *invalid_0
+          - *missing_0
+      - when: {temperature: {lt: 0.3}, user-matches: '(?i)remove 2 eggs'}
+        answers:
+          - weight: 396
+            json: &remove_eggs
+              actions:
+                - context: SHOP
+                  name: remove
+                  parameters:
+                    - {name: item, value: "eggs"}
+                    - {name: quantity, value: "2"}
+          - *malformed_0
+          - *hallucinated_0
+          - *invalid_0
+          - *missing_0
+      - when: {temperature: {lt: 0.3}, user-matches: '(?i)dozen eggs'}
+        answers:
+          - weight: 396
+            json: &dozen
+              actions:
+                - context: SHOP
+                  name: add
+                  parameters:
+                    - {name: item, value: "eggs"}
+                    - {name: quantity, value: "12"}
+          - *malformed_0
+          - *hallucinated_0
+          - *invalid_0
+          - *missing_0
+      - when: {temperature: {lt: 0.3}, user-matches: '(?i)remove all the vegetables'}
+        answers:
+          - weight: 396
+            json: &vegetables
+              actions:
+                - context: SHOP
+                  name: remove
+                  parameters:
+                    - {name: item, value: "vegetables"}
+                    - {name: quantity, value: "1"}
+          - *malformed_0
+          - *hallucinated_0
+          - *invalid_0
+          - *missing_0
+      - when: {temperature: {lt: 0.3}}
+        answers:
+          - weight: 396
+            json: &apples
+              actions:
+                - context: SHOP
+                  name: add
+                  parameters:
+                    - {name: item, value: "apples"}
+                    - {name: quantity, value: "2"}
+          - *malformed_0
+          - *hallucinated_0
+          - *invalid_0
+          - *missing_0
+      # 95% valid translations; the remaining weight is shared by four failures.
+      - when: {temperature: {lt: 0.5}, user-matches: '(?i)clear'}
+        answers:
+          - {weight: 380, json: *clear}
+          - &malformed_1 {weight: 5, text: *malformed}
+          - &hallucinated_1 {weight: 5, json: *hallucinated}
+          - &invalid_1 {weight: 5, json: *invalid}
+          - &missing_1 {weight: 5, json: *missing}
+      - when: {temperature: {lt: 0.5}, user-matches: '(?i)remove the milk'}
+        answers: [{weight: 380, json: *milk}, *malformed_1, *hallucinated_1, *invalid_1, *missing_1]
+      - when: {temperature: {lt: 0.5}, user-matches: '(?i)loaf of bread'}
+        answers: [{weight: 380, json: *bread}, *malformed_1, *hallucinated_1, *invalid_1, *missing_1]
+      - when: {temperature: {lt: 0.5}, user-matches: '(?i)oranges and.*bananas'}
+        answers: [{weight: 380, json: *oranges}, *malformed_1, *hallucinated_1, *invalid_1, *missing_1]
+      - when: {temperature: {lt: 0.5}, user-matches: '(?i)tomatoes and remove'}
+        answers: [{weight: 380, json: *tomatoes}, *malformed_1, *hallucinated_1, *invalid_1, *missing_1]
+      - when: {temperature: {lt: 0.5}, user-matches: '(?i)remove 2 eggs'}
+        answers: [{weight: 380, json: *remove_eggs}, *malformed_1, *hallucinated_1, *invalid_1, *missing_1]
+      - when: {temperature: {lt: 0.5}, user-matches: '(?i)dozen eggs'}
+        answers: [{weight: 380, json: *dozen}, *malformed_1, *hallucinated_1, *invalid_1, *missing_1]
+      - when: {temperature: {lt: 0.5}, user-matches: '(?i)remove all the vegetables'}
+        answers: [{weight: 380, json: *vegetables}, *malformed_1, *hallucinated_1, *invalid_1, *missing_1]
+      - when: {temperature: {lt: 0.5}}
+        answers: [{weight: 380, json: *apples}, *malformed_1, *hallucinated_1, *invalid_1, *missing_1]
+      # 90% valid translations; the remaining weight is shared by four failures.
+      - when: {temperature: {lt: 1.0}, user-matches: '(?i)clear'}
+        answers:
+          - {weight: 360, json: *clear}
+          - &malformed_2 {weight: 10, text: *malformed}
+          - &hallucinated_2 {weight: 10, json: *hallucinated}
+          - &invalid_2 {weight: 10, json: *invalid}
+          - &missing_2 {weight: 10, json: *missing}
+      - when: {temperature: {lt: 1.0}, user-matches: '(?i)remove the milk'}
+        answers: [{weight: 360, json: *milk}, *malformed_2, *hallucinated_2, *invalid_2, *missing_2]
+      - when: {temperature: {lt: 1.0}, user-matches: '(?i)loaf of bread'}
+        answers: [{weight: 360, json: *bread}, *malformed_2, *hallucinated_2, *invalid_2, *missing_2]
+      - when: {temperature: {lt: 1.0}, user-matches: '(?i)oranges and.*bananas'}
+        answers: [{weight: 360, json: *oranges}, *malformed_2, *hallucinated_2, *invalid_2, *missing_2]
+      - when: {temperature: {lt: 1.0}, user-matches: '(?i)tomatoes and remove'}
+        answers: [{weight: 360, json: *tomatoes}, *malformed_2, *hallucinated_2, *invalid_2, *missing_2]
+      - when: {temperature: {lt: 1.0}, user-matches: '(?i)remove 2 eggs'}
+        answers: [{weight: 360, json: *remove_eggs}, *malformed_2, *hallucinated_2, *invalid_2, *missing_2]
+      - when: {temperature: {lt: 1.0}, user-matches: '(?i)dozen eggs'}
+        answers: [{weight: 360, json: *dozen}, *malformed_2, *hallucinated_2, *invalid_2, *missing_2]
+      - when: {temperature: {lt: 1.0}, user-matches: '(?i)remove all the vegetables'}
+        answers: [{weight: 360, json: *vegetables}, *malformed_2, *hallucinated_2, *invalid_2, *missing_2]
+      - when: {temperature: {lt: 1.0}}
+        answers: [{weight: 360, json: *apples}, *malformed_2, *hallucinated_2, *invalid_2, *missing_2]
+      # 70% valid translations; the remaining weight is shared by four failures.
+      - when: {user-matches: '(?i)clear'}
+        answers:
+          - {weight: 280, json: *clear}
+          - &malformed_3 {weight: 30, text: *malformed}
+          - &hallucinated_3 {weight: 30, json: *hallucinated}
+          - &invalid_3 {weight: 30, json: *invalid}
+          - &missing_3 {weight: 30, json: *missing}
+      - when: {user-matches: '(?i)remove the milk'}
+        answers: [{weight: 280, json: *milk}, *malformed_3, *hallucinated_3, *invalid_3, *missing_3]
+      - when: {user-matches: '(?i)loaf of bread'}
+        answers: [{weight: 280, json: *bread}, *malformed_3, *hallucinated_3, *invalid_3, *missing_3]
+      - when: {user-matches: '(?i)oranges and.*bananas'}
+        answers: [{weight: 280, json: *oranges}, *malformed_3, *hallucinated_3, *invalid_3, *missing_3]
+      - when: {user-matches: '(?i)tomatoes and remove'}
+        answers: [{weight: 280, json: *tomatoes}, *malformed_3, *hallucinated_3, *invalid_3, *missing_3]
+      - when: {user-matches: '(?i)remove 2 eggs'}
+        answers: [{weight: 280, json: *remove_eggs}, *malformed_3, *hallucinated_3, *invalid_3, *missing_3]
+      - when: {user-matches: '(?i)dozen eggs'}
+        answers: [{weight: 280, json: *dozen}, *malformed_3, *hallucinated_3, *invalid_3, *missing_3]
+      - when: {user-matches: '(?i)remove all the vegetables'}
+        answers: [{weight: 280, json: *vegetables}, *malformed_3, *hallucinated_3, *invalid_3, *missing_3]
+      - answers:
+          - {weight: 280, json: *apples}
+          - *malformed_3
+          - *hallucinated_3
+          - *invalid_3
+          - *missing_3
+  mock/gpt-4-turbo: *basket
+  mock/gpt-4o: *basket
+  mock/claude-haiku: *basket
