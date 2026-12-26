@@ -74,6 +74,12 @@ impl ServiceContract for PaymentGatewayServiceContract {
     type Input = Charge;
     type Output = PaymentResult;
 
+    fn baseline_input_key(&self, input: &Charge) -> Option<String> {
+        Some(
+            serde_json::to_string(&(&input.card_token, input.amount_cents))
+                .expect("serialise input identity"),
+        )
+    }
     fn id(&self) -> &'static str {
         "payment-gateway"
     }
