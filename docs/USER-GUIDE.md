@@ -133,6 +133,8 @@ temporary directory (so the suite leaves no artifacts):
 | `experiment_explore` | sweep a model × temperature grid |
 | `experiment_optimize` | temperature cool-down search (custom `Scorer` + `FactorMutator`) |
 
+The committed `mavai-baseline-1` fixtures cover the payment gateway (200 charges) and the shopping basket at temperatures 0.3 and 0.7 (1,000 translations each). Regenerate them in an empty directory with `cargo run --example measure_baselines -- <directory>`. This command uses the local payment mock and starts mavai-mock-lm on loopback. Each file identifies the service, input corpus and covariates used for the measurement.
+
 ## The sentinel
 
 `src/bin/sentinel.rs` is a deployable binary carrying both services' reliability

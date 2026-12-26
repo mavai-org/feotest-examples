@@ -48,7 +48,7 @@ where
     fs::create_dir_all(&service_dir).unwrap();
     fs::write(
         service_dir.join("verdict.xml"),
-        VerdictXmlWriter::write_record(record, None),
+        VerdictXmlWriter::write_record(record, Some(&feotest::spec::common::now_iso8601())),
     )
     .unwrap();
 }

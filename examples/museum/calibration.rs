@@ -22,6 +22,12 @@ struct Calibration {
 impl ServiceContract for Calibration {
     type Input = JudgeRequest;
     type Output = Judgement;
+    fn baseline_input_key(&self, input: &JudgeRequest) -> Option<String> {
+        Some(
+            serde_json::to_string(&(input.input(), input.response(), input.rubric()))
+                .expect("serialise input identity"),
+        )
+    }
     fn id(&self) -> &str {
         &self.id
     }
