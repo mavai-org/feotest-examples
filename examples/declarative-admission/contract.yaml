@@ -1,0 +1,10 @@
+format: mavai-contract/1
+contract: free-admission-day
+service: visitor-information
+criteria:
+  - name: names-free-day
+    threshold: 0.8
+    contains: Tuesdays
+inputs:
+  - When is entry free?
+  - What are the gallery hours and when is entry free?
