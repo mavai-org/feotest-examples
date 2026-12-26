@@ -18,6 +18,21 @@ bounds rather than ad hoc retry logic or hard-coded tolerances.
 
 This project demonstrates that workflow end to end, using a shopping basket, a payment gateway and a museum visitor desk.
 
+## A museum contract in YAML
+
+The museum catalogue answers both admission and opening-time questions. The [admission contract](examples/declarative-admission/contract.yaml) asks two questions about free entry and requires at least 80% of responses to mention Tuesdays. The [service declaration](examples/declarative-admission/services.yaml) selects the local catalogue. The [Cargo build script](examples/declarative-admission/build.rs) binds that service type to a Rust function and compiles the pair into a typed contract in Cargo’s `OUT_DIR`.
+
+From the repository root, run the following commands. Only the initial dependency fetch requires network access.
+
+```sh
+cd examples/declarative-admission
+cargo fetch --locked
+cargo run --locked --offline
+cargo test --locked --offline
+```
+
+The executable reports how many of 32 answers passed. The test checks each declared input and also asks only about opening hours to demonstrate a failing response. Both use the same catalogue as the native museum example. This standalone package pins the build-time compiler to its merged Git revision and uses feotest 0.7.0 from crates.io at runtime.
+
 ## The example services
 
 ### Shopping basket (LLM-powered)

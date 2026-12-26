@@ -1,0 +1,13 @@
+[workspace]
+
+[package]
+name = "declarative-admission"
+version = "0.1.0"
+edition = "2024"
+publish = false
+
+[dependencies]
+feotest = "=0.7.0"
+
+[build-dependencies]
+feotest-build = { git = "https://github.com/mavai-org/feotest.git", rev = "e93186d006121c413cac5e4727565e9caa914b8e" }

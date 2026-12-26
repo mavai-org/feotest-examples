@@ -1,5 +1,6 @@
 //! Offline judge and calibration examples for a museum visitor desk.
 mod calibration;
+mod catalogue;
 mod contracts;
 use contracts::{BOTH, Catalogue, Desk, FREE, Guard, HOURS, ROLE};
 use feotest::judging::{Judge, LanguageModelJudge, Prompt, stock_instruction};

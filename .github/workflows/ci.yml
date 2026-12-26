@@ -32,3 +32,12 @@ jobs:
 
       - name: Test
         run: cargo test
+
+      - name: Declarative admission example
+        working-directory: examples/declarative-admission
+        run: |
+          cargo fmt -- --check
+          cargo fetch --locked
+          cargo clippy --offline --locked --all-targets -- -D warnings
+          cargo test --offline --locked
+          cargo run --offline --locked
