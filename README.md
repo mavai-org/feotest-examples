@@ -67,12 +67,11 @@ The run prints its output directory under `target/museum/`. Its `baselines/` dir
 ## Prerequisites
 
 - **Rust 1.85** or later (edition 2024)
-- Cargo fetches feotest and the museum mock server from crates.io on the first build.
+- Cargo fetches feotest and the shared mock server from crates.io on the first build.
 
 ## Running
 
-Everything runs out of the box with no API keys — the built-in mock LLM
-produces realistic behaviour including temperature-dependent failure rates.
+The shopping basket starts mavai-mock-lm 0.1.0 on loopback. No provider credentials are needed.
 
 ```bash
 # Run all tests
@@ -132,10 +131,11 @@ determine the verdict.
 
 ### Mock mode (default)
 
-All LLM calls use a built-in mock that requires no API keys, no network access,
-and costs nothing. The mock simulates realistic LLM behaviour including
-temperature-sensitive reliability and realistic failure modes (malformed JSON,
-hallucinated fields, invalid values).
+The shopping basket uses the chat-completions client against mavai-mock-lm 0.1.0. Cargo obtains the pinned crate. Each process starts a loopback server on first use, or uses an existing server at `MAVAI_LLM_ENDPOINT` (a full HTTP chat-completions URL on 127.0.0.1). Mock requests omit credentials and bypass proxies and redirects.
+
+The shopping basket and museum share [the seeded configuration](examples/mock-models.yaml). Valid translations have weights corresponding to 99%, 95%, 90% and 70% at temperatures 0.0, 0.3, 0.5 and 1.0. Failures are malformed JSON, an unexpected top-level field, an invalid action or a missing action field. Baselines identify the wire model with a `mock/` prefix.
+
+With dependencies cached, run `cargo test --offline --test shopping_basket_mock -- --nocapture` to see the observed counts.
 
 ### Real mode
 

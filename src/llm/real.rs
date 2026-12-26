@@ -1,14 +1,7 @@
-//! Real LLM provider implementations (`OpenAI`, Anthropic).
+//! Chat completions for the local fixture and real providers.
 //!
-//! These implementations make actual HTTP requests to provider APIs.
-//! They require API keys configured via environment variables:
-//!
-//! - `OpenAI`: `OPENAI_API_KEY`
-//! - Anthropic: `ANTHROPIC_API_KEY`
-//!
-//! Model routing is automatic based on the model name:
-//! - `gpt-*`, `o1-*`, `o3-*` → `OpenAI`
-//! - `claude-*` → Anthropic
+//! Mock mode uses the loopback endpoint without credentials. Real mode
+//! routes by model name and reads the selected provider's credential.
 
 use std::sync::Mutex;
 use std::time::Duration;
@@ -24,6 +17,7 @@ use crate::llm::response::ChatResponse;
 pub struct RoutingChatLlm {
     client: reqwest::blocking::Client,
     total_tokens: Mutex<u64>,
+    mock_endpoint: Option<reqwest::Url>,
 }
 
 impl RoutingChatLlm {
@@ -34,18 +28,42 @@ impl RoutingChatLlm {
     /// Panics if the HTTP client cannot be constructed.
     #[must_use]
     pub fn new() -> Self {
+        Self::build(None)
+    }
+
+    pub(super) fn for_mock(endpoint: &str) -> Self {
+        let url = reqwest::Url::parse(endpoint).expect("invalid mock endpoint URL");
+        assert!(
+            url.scheme() == "http"
+                && url.host_str() == Some("127.0.0.1")
+                && url.path() == "/v1/chat/completions"
+                && url.username().is_empty()
+                && url.password().is_none()
+                && url.query().is_none()
+                && url.fragment().is_none(),
+            "mock endpoint must be an HTTP chat completions URL on 127.0.0.1"
+        );
+        Self::build(Some(url))
+    }
+
+    fn build(mock_endpoint: Option<reqwest::Url>) -> Self {
         let timeout = std::env::var("FEOTEST_LLM_TIMEOUT")
             .ok()
             .and_then(|s| s.parse::<u64>().ok())
             .unwrap_or(30);
 
-        let client = reqwest::blocking::Client::builder()
-            .timeout(Duration::from_secs(timeout))
-            .build()
-            .expect("failed to create HTTP client");
+        let mut builder =
+            reqwest::blocking::Client::builder().timeout(Duration::from_secs(timeout));
+        if mock_endpoint.is_some() {
+            builder = builder
+                .no_proxy()
+                .redirect(reqwest::redirect::Policy::none());
+        }
+        let client = builder.build().expect("failed to create HTTP client");
 
         Self {
             client,
+            mock_endpoint,
             total_tokens: Mutex::new(0),
         }
     }
@@ -58,9 +76,6 @@ impl RoutingChatLlm {
         model: &str,
         temperature: f64,
     ) -> ChatResponse {
-        let api_key =
-            std::env::var("OPENAI_API_KEY").expect("OPENAI_API_KEY must be set for real LLM mode");
-
         let body = serde_json::json!({
             "model": model,
             "temperature": temperature,
@@ -70,13 +85,21 @@ impl RoutingChatLlm {
             ]
         });
 
-        let resp = self
-            .client
-            .post("https://api.openai.com/v1/chat/completions")
-            .header("Authorization", format!("Bearer {api_key}"))
+        let request = self.mock_endpoint.as_ref().map_or_else(
+            || {
+                let key = std::env::var("OPENAI_API_KEY")
+                    .expect("OPENAI_API_KEY must be set for real LLM mode");
+                self.client
+                    .post("https://api.openai.com/v1/chat/completions")
+                    .bearer_auth(key)
+            },
+            |endpoint| self.client.post(endpoint.clone()),
+        );
+        let resp = request
             .json(&body)
             .send()
-            .expect("OpenAI API request failed");
+            .and_then(reqwest::blocking::Response::error_for_status)
+            .expect("chat completions request failed");
 
         let json: serde_json::Value = resp.json().expect("failed to parse OpenAI response");
 
@@ -156,8 +179,13 @@ impl ChatLlm for RoutingChatLlm {
         model: &str,
         temperature: f64,
     ) -> ChatResponse {
-        let response = if Self::is_openai_model(model) {
-            self.call_openai(system_message, user_message, model, temperature)
+        let response = if self.mock_endpoint.is_some() || Self::is_openai_model(model) {
+            self.call_openai(
+                system_message,
+                user_message,
+                &self.model_name(model),
+                temperature,
+            )
         } else {
             self.call_anthropic(system_message, user_message, model, temperature)
         };
@@ -166,6 +194,14 @@ impl ChatLlm for RoutingChatLlm {
         *total += response.total_tokens();
 
         response
+    }
+
+    fn model_name(&self, requested: &str) -> String {
+        if self.mock_endpoint.is_some() && !requested.starts_with("mock/") {
+            format!("mock/{requested}")
+        } else {
+            requested.to_owned()
+        }
     }
 
     fn total_tokens_used(&self) -> u64 {

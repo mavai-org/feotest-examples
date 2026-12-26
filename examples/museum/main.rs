@@ -113,7 +113,7 @@ fn main() {
     let server = Server::start(
         Config::from_path(concat!(
             env!("CARGO_MANIFEST_DIR"),
-            "/examples/museum/mock-models.yaml"
+            "/examples/mock-models.yaml"
         ))
         .unwrap(),
     )

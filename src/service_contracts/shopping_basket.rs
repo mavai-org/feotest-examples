@@ -149,7 +149,7 @@ impl ServiceContract for ShoppingBasketServiceContract {
         CovariateProfile::builder()
             .put("day-of-week", CovariateProfile::resolve_day_of_week())
             .put("time-of-day", CovariateProfile::resolve_time_of_day())
-            .put("llm_model", &self.model)
+            .put("llm_model", self.llm.model_name(&self.model))
             .put("temperature", self.temperature.to_string())
             .build()
     }
@@ -163,7 +163,12 @@ impl Default for ShoppingBasketServiceContract {
 
 impl fmt::Display for ShoppingBasketServiceContract {
     fn fmt(&self, f: &mut fmt::Formatter<'_>) -> fmt::Result {
-        write!(f, "{} (temperature={})", self.model, self.temperature)
+        write!(
+            f,
+            "{} (temperature={})",
+            self.llm.model_name(&self.model),
+            self.temperature
+        )
     }
 }
 
