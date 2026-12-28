@@ -1,0 +1,8 @@
+format: mavai-contract/1
+contract: desk-visitor-questions
+service: visitor-desk
+criteria:
+  - {name: answered, threshold: 0.8, judge: answered}
+inputs:
+  - When does the gallery open?
+  - When is entry free?

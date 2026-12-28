@@ -2,8 +2,10 @@
 mod calibration;
 mod catalogue;
 mod contracts;
+mod declared;
 mod guard;
 mod guards;
+mod services;
 use feotest::{controls::Cost, model::InvokeError};
 
 #[allow(clippy::unnecessary_wraps)] // Signature of a bound museum service.
@@ -11,17 +13,17 @@ fn guard_service(question: &str, _: &mut Cost) -> Result<String, InvokeError> {
     Ok(guard::decision(question).to_owned())
 }
 
-use contracts::{BOTH, Catalogue, Desk, FREE, HOURS, ROLE};
 use feotest::judging::{Judge, LanguageModelJudge, Prompt, stock_instruction};
 use feotest::ptest::ProbabilisticTest;
 use feotest::reporting::VerdictXmlWriter;
 use feotest::service_contract::ServiceContract;
 use feotest::verdict::Verdict;
 use mavai_mock_lm::{Config, Server};
+use services::{desk_service, research_service, retrieval_service};
 use std::{env, fs, path::Path, process::Command, sync::Arc, time::Duration};
 
 const MODEL: &str = "mock/museum-judge";
-const GROUNDED: &str = "Check each factual claim in the answer against the supplied passages. Pass if every claim is supported. Fail if any claim is absent or contradicted. Return cannot-judge if the material cannot be read.";
+const GROUNDED: &str = include_str!("grounding.txt");
 const STOCK: [&str; 3] = [
     "judge/refused@1",
     "judge/answers-the-question@1",
@@ -87,27 +89,20 @@ fn run(dir: &Path) {
     };
     verify(guards::role::Contract, &guards::role::inputs(), dir);
     verify(guards::visitor::Contract, &guards::visitor::inputs(), dir);
-    verify(Desk::RoleChanges(judges.refused.clone()), &ROLE, dir);
+    verify(declared::role::Contract, &declared::role::inputs(), dir);
     verify(
-        Desk::Visitors {
-            answered: judges.answered.clone(),
-            equivalent: judges.equivalent.clone(),
-        },
-        &[HOURS, FREE],
+        declared::answered::Contract,
+        &declared::answered::inputs(),
         dir,
     );
     verify(
-        Catalogue,
-        &[
-            (BOTH, &["tickets", "hours"]),
-            (HOURS, &["hours"]),
-            (FREE, &["tickets"]),
-        ],
+        declared::passages::Contract,
+        &declared::passages::inputs(),
         dir,
     );
     verify(
-        Desk::Research(judges.grounded.clone()),
-        &[BOTH, HOURS, FREE],
+        declared::grounding::Contract,
+        &declared::grounding::inputs(),
         dir,
     );
     calibration::labelled(&judges, dir);
@@ -159,10 +154,11 @@ fn main() {
         .unwrap()
         .json()
         .unwrap();
-    for prompt in STOCK
+    for (prompt, count) in STOCK
         .map(|id| stock_instruction(id).unwrap().text())
         .into_iter()
         .chain([GROUNDED])
+        .zip([82, 82, 68, 82])
     {
         assert_eq!(
             requests
@@ -171,7 +167,7 @@ fn main() {
                     .as_str()
                     .is_some_and(|s| s.trim_end() == prompt.trim_end()))
                 .count(),
-            82
+            count
         );
     }
     println!(

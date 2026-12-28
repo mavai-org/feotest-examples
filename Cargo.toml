@@ -22,7 +22,7 @@ tempfile = "3"
 feotest-build = "=0.1.0"
 
 [dev-dependencies]
-feotest = { version = "=0.8.0", features = ["language-model-judge"] }
+feotest = { version = "=0.8.0", features = ["language-model-judge", "declarative-json"] }
 
 [lints.rust]
 unsafe_code = "forbid"
