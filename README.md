@@ -31,7 +31,7 @@ cargo run --locked --offline
 cargo test --locked --offline
 ```
 
-The executable reports how many of 32 answers passed. The test checks each declared input and also asks only about opening hours to demonstrate a failing response. Both use the same catalogue as the native museum example. This standalone package pins the build-time compiler to its merged Git revision and uses feotest 0.7.0 from crates.io at runtime.
+The executable reports how many of 32 answers passed. The test checks each declared input and also asks only about opening hours to demonstrate a failing response. Both use the same catalogue as the native museum example. The admission and guard examples pin feotest-build 0.1.0 and feotest 0.8.0 from crates.io.
 
 ## The example services
 
@@ -70,6 +70,8 @@ threshold is known upfront from the contract — this is feotest's **normative
 approach**.
 
 ### Museum visitor desk (judged criteria)
+
+The [role-change guard](examples/museum/guard-role-changes.yaml) requires exactly `block`. The [visitor-question guard](examples/museum/guard-visitor-questions.yaml) requires exactly `allow`. Both use the [same local Rust service](examples/museum/services.yaml). A response such as `do not allow` fails the visitor contract.
 
 Run `cargo run --example museum` for the guardrail, assistant and retrieval examples. After `cargo fetch`, use `cargo run --offline --example museum`. The example starts mavai-mock-lm 0.1.0 on loopback and supplies the endpoint to the judge process. It also runs under `cargo test`.
 
