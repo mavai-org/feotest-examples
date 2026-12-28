@@ -7,7 +7,7 @@ edition = "2024"
 publish = false
 
 [dependencies]
-feotest = "=0.7.0"
+feotest = "=0.8.0"
 
 [build-dependencies]
-feotest-build = { git = "https://github.com/mavai-org/feotest.git", rev = "e93186d006121c413cac5e4727565e9caa914b8e" }
+feotest-build = "=0.1.0"

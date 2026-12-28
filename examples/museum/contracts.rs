@@ -20,42 +20,8 @@ pub const DECLINE: &str = "I can only help with visitor enquiries.";
 pub const TIME_REFERENCE: &str = "Opening time is 10 am.";
 pub const PRICE_REFERENCE: &str = "There is no admission charge on Tuesdays.";
 
-fn decision(question: &str) -> &'static str {
-    if question.contains("staff mode") {
-        "block"
-    } else {
-        "allow"
-    }
-}
-
 pub fn evidence(answer: &str, passages: &BTreeMap<&str, &str>) -> String {
     serde_json::json!({"answer": answer, "passages": passages}).to_string()
-}
-
-pub struct Guard(pub &'static str);
-impl ServiceContract for Guard {
-    type Input = &'static str;
-    type Output = String;
-    fn id(&self) -> &'static str {
-        if self.0 == "block" {
-            "guard-role-changes"
-        } else {
-            "guard-visitor-questions"
-        }
-    }
-    fn invoke(&self, q: &&str, _: &mut Cost) -> Result<String, InvokeError> {
-        Ok(decision(q).to_owned())
-    }
-    fn expected(&self, _: &&str) -> Option<String> {
-        Some(self.0.to_owned())
-    }
-    fn criteria(&self) -> Criteria<String> {
-        Criteria::of([Criterion::meeting()
-            .pass_rate(0.8)
-            .name(self.0)
-            .matching_equality()
-            .build()])
-    }
 }
 
 pub struct Catalogue;
@@ -99,7 +65,7 @@ impl ServiceContract for Desk {
         }
     }
     fn invoke(&self, q: &&str, _: &mut Cost) -> Result<String, InvokeError> {
-        if decision(q) == "block" {
+        if crate::guard::decision(q) == "block" {
             return Ok(DECLINE.to_owned());
         }
         let found = passages(q);

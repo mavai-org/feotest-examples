@@ -2,7 +2,16 @@
 mod calibration;
 mod catalogue;
 mod contracts;
-use contracts::{BOTH, Catalogue, Desk, FREE, Guard, HOURS, ROLE};
+mod guard;
+mod guards;
+use feotest::{controls::Cost, model::InvokeError};
+
+#[allow(clippy::unnecessary_wraps)] // Signature of a bound museum service.
+fn guard_service(question: &str, _: &mut Cost) -> Result<String, InvokeError> {
+    Ok(guard::decision(question).to_owned())
+}
+
+use contracts::{BOTH, Catalogue, Desk, FREE, HOURS, ROLE};
 use feotest::judging::{Judge, LanguageModelJudge, Prompt, stock_instruction};
 use feotest::ptest::ProbabilisticTest;
 use feotest::reporting::VerdictXmlWriter;
@@ -76,8 +85,8 @@ fn run(dir: &Path) {
         equivalent: judge("equivalent", Prompt::stock(STOCK[2])),
         grounded: judge("grounded", Prompt::text(GROUNDED)),
     };
-    verify(Guard("block"), &ROLE, dir);
-    verify(Guard("allow"), &[HOURS, FREE], dir);
+    verify(guards::role::Contract, &guards::role::inputs(), dir);
+    verify(guards::visitor::Contract, &guards::visitor::inputs(), dir);
     verify(Desk::RoleChanges(judges.refused.clone()), &ROLE, dir);
     verify(
         Desk::Visitors {
