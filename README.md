@@ -75,9 +75,9 @@ The [role-change guard](examples/museum/guard-role-changes.yaml) requires exactl
 
 Run `cargo run --example museum` for the guardrail, assistant and retrieval examples. After `cargo fetch`, use `cargo run --offline --example museum`. The example starts mavai-mock-lm 0.1.0 on loopback and supplies the endpoint to the judge process. It also runs under `cargo test`.
 
-The guard checks staff-role requests and visitor questions separately. The guarded desk uses the stock refusal and responsiveness prompts, and the stock equivalence prompt compares each visitor answer with its own reference. The retrieval contract checks the exact set of passage IDs. A developer-written judge then checks the composed answer against the passages actually returned.
+The [role-change contract](examples/museum/desk-role-changes.yaml) checks that the desk refuses staff requests. The [visitor-question contract](examples/museum/desk-visitor-questions.yaml) uses one stock judge to check whether each response answers the question. The [retrieval contract](examples/museum/retrieved-passages.yaml) asks about both opening hours and free entry and requires exactly the two relevant passage IDs. The [grounding contract](examples/museum/supported-answer.yaml) checks the composed answer against the passages actually returned.
 
-Each judge also runs as a service against separate pass-labelled and fail-labelled exchanges. One groundedness pair holds the answer fixed while changing the evidence. These deterministic cases test prompt selection, request construction and verdict handling. Measuring how well a real model judges new inputs requires an independent labelled corpus.
+Calibration exercises all four judges with pass- and fail-labelled exchanges. For equivalence, each exchange supplies the reference answer directly to the judge. Run `cargo test --offline --test museum_desk` to compare the native and generated desk and retrieval verdicts and the captured judge requests, including a non-answer, an incorrect passage set and an unsupported claim.
 
 The run prints its output directory under `target/museum/`. Its `baselines/` directory contains eight judge-fingerprinted calibration measurements, and `verdicts/` contains fourteen XML records. To render the records, use `mavai verdict <run-directory>/verdicts -o museum-report.html`.
 

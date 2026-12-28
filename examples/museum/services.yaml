@@ -3,3 +3,27 @@ services:
   guard:
     type: museum-guard
     configuration: {}
+  visitor-desk:
+    type: visitor-desk
+    configuration: {}
+  catalogue:
+    type: catalogue
+    configuration: {}
+  research-desk:
+    type: research-desk
+    configuration: {}
+  refused:
+    type: language-model-judge
+    configuration:
+      model: mock/museum-judge
+      system-prompt: {stock: judge/refused@1}
+  answered:
+    type: language-model-judge
+    configuration:
+      model: mock/museum-judge
+      system-prompt: {stock: judge/answers-the-question@1}
+  grounded:
+    type: language-model-judge
+    configuration:
+      model: mock/museum-judge
+      system-prompt: {file: grounding.txt}
