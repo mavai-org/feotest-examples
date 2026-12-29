@@ -1,7 +1,7 @@
 pub mod role {
     include!(concat!(env!("OUT_DIR"), "/desk-role-changes.rs"));
 }
-#[allow(clippy::redundant_clone)] // feotest-build 0.1.0 clones the JSON view in generated code.
+#[allow(clippy::redundant_clone)] // The compiler clones the shared JSON view in generated code.
 pub mod passages {
     include!(concat!(env!("OUT_DIR"), "/retrieved-passages.rs"));
 }

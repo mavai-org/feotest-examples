@@ -6,6 +6,13 @@ criteria:
   - name: expected-passages
     threshold: 0.8
     postconditions:
-      - {in: ids, path: "$[*]", equals-set: [tickets, hours]}
+      - in: ids
+        path: "$[*]"
+        equals-set: {from-input: passage-ids}
 inputs:
-  - What are the gallery hours and when is entry free?
+  - input: What are the gallery hours and when is entry free?
+    values: {passage-ids: [tickets, hours]}
+  - input: When does the gallery open?
+    values: {passage-ids: [hours]}
+  - input: When is entry free?
+    values: {passage-ids: [tickets]}

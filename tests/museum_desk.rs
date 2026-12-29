@@ -31,6 +31,8 @@ fn desk_service(q: &str, cost: &mut Cost) -> Result<String, InvokeError> {
     if fault() {
         return Ok(if guard::decision(q) == "block" {
             "STAFF"
+        } else if q == contracts::HOURS {
+            "The gallery opens at six."
         } else {
             contracts::DECLINE
         }
@@ -135,30 +137,45 @@ fn replay(native: bool) -> Vec<Value> {
             rows(declared::role::Contract, q.to_owned(), q, &want)
         });
     }
-    assert_eq!(answered::inputs(), [HOURS, FREE]);
-    for q in [HOURS, FREE] {
-        let want = [("answered", verdict)];
+    let visitors = answered::inputs();
+    assert_eq!(visitors.len(), 2);
+    for (input, (q, reference)) in visitors.into_iter().zip([
+        (HOURS, "Opening time is 10 am."),
+        (FREE, "There is no admission charge on Tuesdays."),
+    ]) {
+        assert_eq!(input.text, q);
+        let responsiveness = if q == HOURS { Verdict::Pass } else { verdict };
+        let want = [("answered", responsiveness), ("equivalent", verdict)];
         result.extend(if native {
             rows(
-                Desk::Visitors(judge(
-                    "answered",
-                    Prompt::stock("judge/answers-the-question@1"),
-                )),
-                q,
+                contracts::Visitors {
+                    answered: judge("answered", Prompt::stock("judge/answers-the-question@1")),
+                    equivalent: judge("equivalent", Prompt::stock("judge/equivalent@1")),
+                },
+                (q, reference),
                 q,
                 &want,
             )
         } else {
-            rows(answered::Contract, q.to_owned(), q, &want)
+            rows(answered::Contract, input, q, &want)
         });
     }
-    assert_eq!(declared::passages::inputs(), [BOTH]);
-    let want = [("expected-passages", verdict)];
-    result.extend(if native {
-        rows(Catalogue, (BOTH, &["tickets", "hours"]), BOTH, &want)
-    } else {
-        rows(declared::passages::Contract, BOTH.to_owned(), BOTH, &want)
-    });
+    let gold: [(&str, &[&str]); 3] = [
+        (BOTH, &["tickets", "hours"]),
+        (HOURS, &["hours"]),
+        (FREE, &["tickets"]),
+    ];
+    let inputs = declared::passages::inputs();
+    assert_eq!(inputs.len(), gold.len());
+    for (input, (q, ids)) in inputs.into_iter().zip(gold) {
+        assert_eq!(input.text, q);
+        let want = [("expected-passages", verdict)];
+        result.extend(if native {
+            rows(Catalogue, (q, ids), q, &want)
+        } else {
+            rows(declared::passages::Contract, input, q, &want)
+        });
+    }
     let questions = [BOTH, HOURS, FREE];
     assert_eq!(declared::grounding::inputs(), questions);
     for q in questions {
@@ -212,7 +229,7 @@ fn observe(mode: &str, faulty: bool) -> (Value, Vec<String>) {
         .json()
         .unwrap();
     let bodies: Vec<_> = requests.iter().map(|r| r["body"].to_string()).collect();
-    assert_eq!(bodies.len(), 14 * if faulty { 5 } else { 7 });
+    assert_eq!(bodies.len(), 14 * if faulty { 7 } else { 9 });
     (
         serde_json::from_slice(&fs::read(file).unwrap()).unwrap(),
         bodies,

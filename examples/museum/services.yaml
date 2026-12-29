@@ -22,6 +22,11 @@ services:
     configuration:
       model: mock/museum-judge
       system-prompt: {stock: judge/answers-the-question@1}
+  equivalent:
+    type: language-model-judge
+    configuration:
+      model: mock/museum-judge
+      system-prompt: {stock: judge/equivalent@1}
   grounded:
     type: language-model-judge
     configuration:

@@ -2,7 +2,15 @@ format: mavai-contract/1
 contract: desk-visitor-questions
 service: visitor-desk
 criteria:
-  - {name: answered, threshold: 0.8, judge: answered}
+  - name: answered
+    threshold: 0.8
+    judge: answered
+  - name: equivalent
+    threshold: 0.8
+    judge: equivalent
+    rubric: {from-input: reference}
 inputs:
-  - When does the gallery open?
-  - When is entry free?
+  - input: When does the gallery open?
+    values: {reference: Opening time is 10 am.}
+  - input: When is entry free?
+    values: {reference: There is no admission charge on Tuesdays.}

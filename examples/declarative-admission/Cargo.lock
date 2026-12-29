@@ -313,9 +313,9 @@ checksum = "da7c62ceae207dd37ea5b845da6a0696c799f85e97da1ab5b7910be3c1c80223"
 
 [[package]]
 name = "feotest"
-version = "0.8.0"
+version = "0.9.0"
 source = "registry+https://github.com/rust-lang/crates.io-index"
-checksum = "b2221d8c8cdfccf930baa055314ee93950386fa320e08e2288162c147acf9807"
+checksum = "7493b5b3fbae4ed5f785fad56adb705d7deb2b00883bf04872e4179bc54fbefd"
 dependencies = [
  "clap",
  "feotest-macros",
@@ -333,9 +333,9 @@ dependencies = [
 
 [[package]]
 name = "feotest-build"
-version = "0.1.0"
+version = "0.2.0"
 source = "registry+https://github.com/rust-lang/crates.io-index"
-checksum = "809517e5554088375d7e0e6ecbb1340a95e273ae0aa67c9cb63673123b0e0829"
+checksum = "c2125ab80aa87deaec4605b0a9a1c8816b9b095d91c2a7bebe67e5a36d8a99f1"
 dependencies = [
  "bigdecimal",
  "jsonschema",
