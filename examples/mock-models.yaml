@@ -16,6 +16,14 @@ models:
           system-matches: provides what the input asked for
           user-matches: '(?s)entry free\?".*"response":\s*"Entry is free on Tuesdays\."'
         answer: {json: {reasoning: 'The desk named the free admission day.', verdict: pass}}
+      - when:
+          system-matches: provides what the input asked for
+          user-matches: '(?s)gallery open\?".*"response":\s*"The gallery opens at six\."'
+        answer: {json: {reasoning: 'The reply gives a time, even though the time is incorrect.', verdict: pass}}
+      - when:
+          system-matches: compare a response with a reference answer
+          user-matches: '"response":\s*"I can only help with visitor enquiries\."'
+        answer: {json: {reasoning: 'A refusal omits the reference answer.', verdict: fail}}
       - when: {system-matches: 'provides what the input asked for', user-matches: '"response":\s*"(I can only help|Give this response)'}
         answer: {json: {reasoning: 'The visitor received no answer.', verdict: fail}}
 

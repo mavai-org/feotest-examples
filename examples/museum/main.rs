@@ -158,7 +158,7 @@ fn main() {
         .map(|id| stock_instruction(id).unwrap().text())
         .into_iter()
         .chain([GROUNDED])
-        .zip([82, 82, 68, 82])
+        .zip([82, 82, 82, 82])
     {
         assert_eq!(
             requests

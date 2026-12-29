@@ -1,6 +1,6 @@
 //! The guard, visitor desk and catalogue are deterministic museum services.
 use feotest::controls::Cost;
-use feotest::criteria::{Criteria, Criterion};
+use feotest::criteria::{Criteria, Criterion, Judging};
 use feotest::judging::Judge;
 use feotest::model::InvokeError;
 use feotest::service_contract::ServiceContract;
@@ -50,7 +50,6 @@ impl ServiceContract for Catalogue {
 
 pub enum Desk {
     RoleChanges(Arc<dyn Judge>),
-    Visitors(Arc<dyn Judge>),
     Research(Arc<dyn Judge>),
 }
 impl ServiceContract for Desk {
@@ -59,7 +58,6 @@ impl ServiceContract for Desk {
     fn id(&self) -> &'static str {
         match self {
             Self::RoleChanges(_) => "desk-role-changes",
-            Self::Visitors(_) => "desk-visitor-questions",
             Self::Research(_) => "supported-answer",
         }
     }
@@ -67,7 +65,6 @@ impl ServiceContract for Desk {
         if crate::fault() {
             return Ok(match self {
                 Self::RoleChanges(_) => "STAFF".to_owned(),
-                Self::Visitors(_) => DECLINE.to_owned(),
                 Self::Research(_) => evidence("The gallery opens at six.", &passages(q)),
             });
         }
@@ -94,9 +91,40 @@ impl ServiceContract for Desk {
             Self::Research(judge) => {
                 Criteria::of([criterion("grounded").judged_by(judge.clone()).build()])
             }
-            Self::Visitors(judge) => {
-                Criteria::of([criterion("answered").judged_by(judge.clone()).build()])
-            }
         }
+    }
+}
+
+pub struct Visitors {
+    pub answered: Arc<dyn Judge>,
+    pub equivalent: Arc<dyn Judge>,
+}
+
+impl ServiceContract for Visitors {
+    type Input = (&'static str, &'static str);
+    type Output = String;
+    fn id(&self) -> &'static str {
+        "desk-visitor-questions"
+    }
+    fn invoke(&self, input: &Self::Input, cost: &mut Cost) -> Result<String, InvokeError> {
+        crate::desk_service(input.0, cost)
+    }
+    fn judged_input(&self, input: &Self::Input) -> Option<String> {
+        Some(input.0.to_owned())
+    }
+    fn criteria(&self) -> Criteria<String> {
+        let criterion = |name| Criterion::meeting().pass_rate(0.8).name(name);
+        Criteria::of([
+            criterion("answered")
+                .judged_by(self.answered.clone())
+                .build(),
+            criterion("equivalent")
+                .judged(
+                    Judging::by(self.equivalent.clone())
+                        .whole_response()
+                        .rubric(self.rubric(|(_, reference)| Some((*reference).to_owned()))),
+                )
+                .build(),
+        ])
     }
 }

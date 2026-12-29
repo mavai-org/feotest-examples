@@ -31,7 +31,7 @@ cargo run --locked --offline
 cargo test --locked --offline
 ```
 
-The executable reports how many of 32 answers passed. The test checks each declared input and also asks only about opening hours to demonstrate a failing response. Both use the same catalogue as the native museum example. The admission and guard examples pin feotest-build 0.1.0 and feotest 0.8.0 from crates.io.
+The executable reports how many of 32 answers passed. The test checks each declared input and also asks only about opening hours to demonstrate a failing response. Both use the same catalogue as the native museum example. The admission and guard examples pin feotest-build 0.2.0 and feotest 0.9.0 from crates.io.
 
 ## The example services
 
@@ -75,7 +75,7 @@ The [role-change guard](examples/museum/guard-role-changes.yaml) requires exactl
 
 Run `cargo run --example museum` for the guardrail, assistant and retrieval examples. After `cargo fetch`, use `cargo run --offline --example museum`. The example starts mavai-mock-lm 0.1.0 on loopback and supplies the endpoint to the judge process. It also runs under `cargo test`.
 
-The [role-change contract](examples/museum/desk-role-changes.yaml) checks that the desk refuses staff requests. The [visitor-question contract](examples/museum/desk-visitor-questions.yaml) uses one stock judge to check whether each response answers the question. The [retrieval contract](examples/museum/retrieved-passages.yaml) asks about both opening hours and free entry and requires exactly the two relevant passage IDs. The [grounding contract](examples/museum/supported-answer.yaml) checks the composed answer against the passages actually returned.
+The [role-change contract](examples/museum/desk-role-changes.yaml) checks that the desk refuses staff requests. The [visitor-question contract](examples/museum/desk-visitor-questions.yaml) scores responsiveness and equivalence separately. Only the equivalence judge receives the reference from the current input’s `values.reference`. The [retrieval contract](examples/museum/retrieved-passages.yaml) checks the exact `passage-ids` set for questions about opening hours, free entry or both. The [grounding contract](examples/museum/supported-answer.yaml) checks the composed answer against the passages actually returned.
 
 Calibration exercises all four judges with pass- and fail-labelled exchanges. For equivalence, each exchange supplies the reference answer directly to the judge. Run `cargo test --offline --test museum_desk` to compare the native and generated desk and retrieval verdicts and the captured judge requests, including a non-answer, an incorrect passage set and an unsupported claim.
 
