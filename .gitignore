@@ -17,3 +17,6 @@ CLAUDE.md
 
 /examples/declarative-admission/target/
 !/examples/declarative-admission/Cargo.lock
+
+/examples/shopping-intent/target/
+!/examples/shopping-intent/Cargo.lock
