@@ -195,3 +195,7 @@ See the [user guide](docs/USER-GUIDE.md) for a scenario-by-scenario tour.
 ## Licence
 
 Apache-2.0
+
+## Shopping intent classification
+
+[Compare two System One classifiers](examples/shopping-intent/README.md) on basket changes, recipe requests and account enquiries using a local mock.
