@@ -1,0 +1,9 @@
+[workspace]
+[package]
+name = "museum-system-one-judge"
+version = "0.1.0"
+edition = "2024"
+[dependencies]
+feotest = { version = "=0.11.0", features = ["decision-model", "declarative-json"] }
+[build-dependencies]
+feotest-build = "=0.4.0"

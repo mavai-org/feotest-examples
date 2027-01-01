@@ -199,3 +199,5 @@ Apache-2.0
 ## Shopping intent classification
 
 [Compare two System One classifiers](examples/shopping-intent/README.md) on basket changes, recipe requests and account enquiries using a local mock.
+
+[Qualify a System One judge and score museum visitor-desk replies](examples/museum-system-one-judge/README.md).
