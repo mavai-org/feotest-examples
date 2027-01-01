@@ -20,3 +20,6 @@ CLAUDE.md
 
 /examples/shopping-intent/target/
 !/examples/shopping-intent/Cargo.lock
+
+/examples/museum-system-one-judge/target/
+!/examples/museum-system-one-judge/Cargo.lock
